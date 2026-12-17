@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronDown, ChevronUp, Plus, X } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@317/ui-common/components/ui/card"
+import { Plus, X } from "lucide-react"
 import { Badge } from "@317/ui-common/components/ui/badge"
 import { Button } from "@317/ui-common/components/ui/button"
 import { Checkbox } from "@317/ui-common/components/ui/checkbox"
@@ -49,12 +48,14 @@ function BadgePicker({
   return (
     <div className="space-y-2">
       <div className="space-y-1.5">
-        <Label className="text-xs">Badge type</Label>
+        <Label htmlFor="badge-type" className="text-xs">
+          Badge type
+        </Label>
         <Select
           value={category?.id ?? ""}
           onValueChange={(v) => onCategory(badgeCategories.find((c) => c.id === v) ?? null)}
         >
-          <SelectTrigger className="h-9">
+          <SelectTrigger id="badge-type" className="h-10 w-full">
             <SelectValue placeholder="Select type…" />
           </SelectTrigger>
           <SelectContent>
@@ -69,9 +70,11 @@ function BadgePicker({
 
       {category && (category.subTypes || category.items) && (
         <div className="space-y-1.5">
-          <Label className="text-xs">{category.subTypes ? "Sub-type" : "Badge"}</Label>
+          <Label htmlFor="badge-name" className="text-xs">
+            {category.subTypes ? "Sub-type" : "Badge"}
+          </Label>
           <Select value={subType ?? ""} onValueChange={(v) => onSubType(v)}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger id="badge-name" className="h-10 w-full">
               <SelectValue placeholder="Select…" />
             </SelectTrigger>
             <SelectContent>
@@ -87,9 +90,11 @@ function BadgePicker({
 
       {category?.levels && (!category.subTypes || subType) && (
         <div className="space-y-1.5">
-          <Label className="text-xs">Level</Label>
+          <Label htmlFor="badge-level" className="text-xs">
+            Level
+          </Label>
           <Select value={level ?? ""} onValueChange={(v) => onLevel(v)}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger id="badge-level" className="h-10 w-full">
               <SelectValue placeholder="Select level…" />
             </SelectTrigger>
             <SelectContent>
@@ -139,7 +144,9 @@ function GainedWhereFields({
   return (
     <div className="space-y-2">
       <div className="space-y-1.5">
-        <Label className="text-xs">Gained where</Label>
+        <Label htmlFor="gained-where" className="text-xs">
+          Gained where
+        </Label>
         <Select
           value={value.gainedWhere ?? ""}
           onValueChange={(v) =>
@@ -152,7 +159,7 @@ function GainedWhereFields({
             })
           }
         >
-          <SelectTrigger className="h-9">
+          <SelectTrigger id="gained-where" className="h-10 w-full">
             <SelectValue placeholder="Select…" />
           </SelectTrigger>
           <SelectContent>
@@ -167,8 +174,11 @@ function GainedWhereFields({
 
       {value.gainedWhere === "other" && (
         <div className="space-y-1.5">
-          <Label className="text-xs">What was it?</Label>
+          <Label htmlFor="gained-what" className="text-xs">
+            What was it?
+          </Label>
           <Input
+            id="gained-what"
             className="h-9"
             placeholder="e.g. Regional shooting competition"
             value={value.gainedWhereDetail}
@@ -180,8 +190,11 @@ function GainedWhereFields({
       {needsDates && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
-            <Label className="text-xs">From</Label>
+            <Label htmlFor="gained-from" className="text-xs">
+              From
+            </Label>
             <Input
+              id="gained-from"
               type="date"
               className="h-9"
               value={value.gainedDateFrom}
@@ -190,8 +203,11 @@ function GainedWhereFields({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">To</Label>
+            <Label htmlFor="gained-to" className="text-xs">
+              To
+            </Label>
             <Input
+              id="gained-to"
               type="date"
               className="h-9"
               value={value.gainedDateTo}
@@ -260,7 +276,6 @@ export default function BadgeOrderPage() {
   const router = useRouter()
   const { gainedWhereOptions, categoriesWithoutGainedWhere } = useReference()
 
-  const [selectorOpen, setSelectorOpen] = useState(true)
   const [badges, setBadges] = useState<SelectedBadge[]>([])
 
   const [category, setCategory] = useState<BadgeCategory | null>(null)
@@ -338,124 +353,108 @@ export default function BadgeOrderPage() {
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Badge selector card */}
-        <Card>
-          <CardHeader className="cursor-pointer pb-2" onClick={() => setSelectorOpen((v) => !v)}>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">
-                Badges needed
-                {badges.length > 0 && (
-                  <span className="text-muted-foreground ml-2 text-sm font-normal">
-                    ({badges.length} selected)
-                  </span>
-                )}
-              </CardTitle>
-              {selectorOpen ? (
-                <ChevronUp className="text-muted-foreground h-4 w-4" />
-              ) : (
-                <ChevronDown className="text-muted-foreground h-4 w-4" />
-              )}
-            </div>
-          </CardHeader>
-
-          {selectorOpen && (
-            <CardContent className="space-y-4">
-              {/* Added badges list */}
-              {badges.length > 0 && (
-                <ul className="space-y-1.5">
-                  {badges.map((badge, idx) => (
-                    <li
-                      key={idx}
-                      className="bg-muted/30 flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          {badge.badgeName}
-                          {badge.replacement && (
-                            <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
-                              Replacement — £2 fee
-                            </Badge>
-                          )}
-                        </span>
-                        {gainedWhereSummary(gainedWhereOptions, badge) && (
-                          <span className="text-muted-foreground block text-xs">
-                            {gainedWhereSummary(gainedWhereOptions, badge)}
-                          </span>
-                        )}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveBadge(idx)}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                        aria-label="Remove badge"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {/* Badge picker */}
-              <div className="space-y-3 rounded-md border border-dashed p-3">
-                <BadgePicker
-                  category={category}
-                  subType={subType}
-                  level={level}
-                  onCategory={(c) => {
-                    setCategory(c)
-                    setSubType(null)
-                    setLevel(null)
-                  }}
-                  onSubType={(s) => {
-                    setSubType(s)
-                    setLevel(null)
-                  }}
-                  onLevel={setLevel}
-                />
-                {currentBadgeName &&
-                  (() => {
-                    const s = level ? LEVEL_STYLES[level] : null
-                    return (
-                      <div
-                        className={`flex items-center gap-2 rounded-md border px-3 py-2 ${s ? `${s.border} ${s.bg}` : "border-primary/30 bg-primary/10"}`}
-                      >
-                        <span className={`text-sm font-medium ${s ? s.text : "text-foreground"}`}>
-                          {currentBadgeName}
-                        </span>
-                      </div>
-                    )
-                  })()}
-                {currentBadgeName && (
-                  <label className="flex cursor-pointer items-start gap-2 text-sm">
-                    <Checkbox
-                      checked={replacement}
-                      onCheckedChange={(v) => setReplacement(v === true)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      This is a replacement for a lost or damaged badge
-                      <span className="text-muted-foreground block text-xs">Replacement badges cost £2</span>
-                    </span>
-                  </label>
-                )}
-                {currentBadgeName && gainedWhereApplies && (
-                  <GainedWhereFields value={gainedWhere} onChange={setGainedWhere} />
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!currentBadgeName || (gainedWhereApplies && !isGainedWhereComplete(gainedWhere))}
-                  onClick={handleAddBadge}
+        {/* Not a card that folds away: picking badges is the whole page. */}
+        <fieldset className="space-y-4">
+          <legend className="mb-3 text-base font-semibold">
+            Badges needed
+            {badges.length > 0 && (
+              <span className="text-muted-foreground ml-2 text-sm font-normal">{badges.length} added</span>
+            )}
+          </legend>
+          {/* Added badges list */}
+          {badges.length > 0 && (
+            <ul className="space-y-1.5">
+              {badges.map((badge, idx) => (
+                <li
+                  key={idx}
+                  className="bg-muted/30 flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
                 >
-                  <Plus className="mr-1.5 h-3.5 w-3.5" />
-                  Add Badge to Order
-                </Button>
-              </div>
-            </CardContent>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      {badge.badgeName}
+                      {badge.replacement && (
+                        <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
+                          Replacement — £2 fee
+                        </Badge>
+                      )}
+                    </span>
+                    {gainedWhereSummary(gainedWhereOptions, badge) && (
+                      <span className="text-muted-foreground block text-xs">
+                        {gainedWhereSummary(gainedWhereOptions, badge)}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveBadge(idx)}
+                    className="text-muted-foreground hover:text-destructive -mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors"
+                    aria-label={`Remove ${badge.badgeName}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-        </Card>
+
+          {/* Badge picker */}
+          <div className="bg-card space-y-3 rounded-lg border p-4">
+            <BadgePicker
+              category={category}
+              subType={subType}
+              level={level}
+              onCategory={(c) => {
+                setCategory(c)
+                setSubType(null)
+                setLevel(null)
+              }}
+              onSubType={(s) => {
+                setSubType(s)
+                setLevel(null)
+              }}
+              onLevel={setLevel}
+            />
+            {currentBadgeName &&
+              (() => {
+                const s = level ? LEVEL_STYLES[level] : null
+                return (
+                  <div
+                    className={`flex items-center gap-2 rounded-md border px-3 py-2 ${s ? `${s.border} ${s.bg}` : "border-primary/30 bg-primary/10"}`}
+                  >
+                    <span className={`text-sm font-medium ${s ? s.text : "text-foreground"}`}>
+                      {currentBadgeName}
+                    </span>
+                  </div>
+                )
+              })()}
+            {currentBadgeName && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <Checkbox
+                  checked={replacement}
+                  onCheckedChange={(v) => setReplacement(v === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  This is a replacement for a lost or damaged badge
+                  <span className="text-muted-foreground block text-xs">Replacement badges cost £2</span>
+                </span>
+              </label>
+            )}
+            {currentBadgeName && gainedWhereApplies && (
+              <GainedWhereFields value={gainedWhere} onChange={setGainedWhere} />
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={!currentBadgeName || (gainedWhereApplies && !isGainedWhereComplete(gainedWhere))}
+              onClick={handleAddBadge}
+            >
+              <Plus data-icon="inline-start" />
+              Add badge to order
+            </Button>
+          </div>
+        </fieldset>
 
         <ErrorAlert message={error} title="Could not submit order" />
 
@@ -466,9 +465,9 @@ export default function BadgeOrderPage() {
         )}
 
         {badges.length > 0 && (
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
             {submitting && <Spinner data-icon="inline-start" />}
-            {submitting ? "Submitting…" : "Submit order"}
+            {submitting ? "Sending…" : "Send order to stores"}
           </Button>
         )}
       </form>
