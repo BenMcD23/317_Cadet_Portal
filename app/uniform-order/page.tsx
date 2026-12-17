@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@317/ui-common/components/ui/card"
 import { Button } from "@317/ui-common/components/ui/button"
 import { Input } from "@317/ui-common/components/ui/input"
 import { Label } from "@317/ui-common/components/ui/label"
@@ -15,7 +14,6 @@ import { ErrorAlert } from "@317/ui-common/components/error-alert"
 import { Spinner } from "@317/ui-common/components/ui/spinner"
 import { cn } from "@317/ui-common/lib/utils"
 import { SectionHeading } from "@317/ui-common/components/section-heading"
-import { ChevronDown, ChevronUp } from "lucide-react"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -99,9 +97,10 @@ function AdjustmentFields({
             <button
               key={value}
               type="button"
+              aria-pressed={sizing.biggerSmaller === value}
               onClick={() => onChange({ biggerSmaller: sizing.biggerSmaller === value ? "" : value })}
               className={cn(
-                "flex-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+                "min-h-10 flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 sizing.biggerSmaller === value
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-input bg-background hover:bg-accent"
@@ -123,7 +122,6 @@ function AdjustmentFields({
             placeholder="e.g. slightly bigger"
             value={sizing.chest}
             onChange={(e) => onChange({ chest: e.target.value })}
-            className="h-8 text-sm"
           />
         </div>
       )}
@@ -138,7 +136,6 @@ function AdjustmentFields({
             placeholder="e.g. one size bigger"
             value={sizing.collar}
             onChange={(e) => onChange({ collar: e.target.value })}
-            className="h-8 text-sm"
           />
         </div>
       )}
@@ -154,7 +151,6 @@ function AdjustmentFields({
               placeholder="e.g. 2cm bigger"
               value={sizing.waist}
               onChange={(e) => onChange({ waist: e.target.value })}
-              className="h-8 text-sm"
             />
           </div>
           <div className="space-y-1.5">
@@ -166,7 +162,6 @@ function AdjustmentFields({
               placeholder="e.g. shorter"
               value={sizing.leg}
               onChange={(e) => onChange({ leg: e.target.value })}
-              className="h-8 text-sm"
             />
           </div>
         </div>
@@ -182,7 +177,6 @@ function AdjustmentFields({
             placeholder="e.g. bigger"
             value={sizing.seat}
             onChange={(e) => onChange({ seat: e.target.value })}
-            className="h-8 text-sm"
           />
         </div>
       )}
@@ -197,7 +191,6 @@ function AdjustmentFields({
             placeholder="e.g. bigger"
             value={sizing.hips}
             onChange={(e) => onChange({ hips: e.target.value })}
-            className="h-8 text-sm"
           />
         </div>
       )}
@@ -211,7 +204,6 @@ function AdjustmentFields({
           placeholder="e.g. longer in the body"
           value={sizing.notes}
           onChange={(e) => onChange({ notes: e.target.value })}
-          className="h-8 text-sm"
         />
       </div>
     </div>
@@ -251,9 +243,10 @@ function ItemSizingCard({
       <div className="flex gap-2">
         <button
           type="button"
+          aria-pressed={entry.mode === "known"}
           onClick={() => onChange({ mode: "known" })}
           className={cn(
-            "flex-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+            "min-h-10 flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
             entry.mode === "known"
               ? "border-primary bg-primary text-primary-foreground"
               : "border-input bg-background hover:bg-accent"
@@ -263,9 +256,10 @@ function ItemSizingCard({
         </button>
         <button
           type="button"
+          aria-pressed={entry.mode === "needs-sizing"}
           onClick={() => onChange({ mode: "needs-sizing" })}
           className={cn(
-            "flex-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+            "min-h-10 flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
             entry.mode === "needs-sizing"
               ? "border-primary bg-primary text-primary-foreground"
               : "border-input bg-background hover:bg-accent"
@@ -349,7 +343,6 @@ export default function UniformOrderPage() {
   const { itemTypes, noSizeItems } = useReference()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [entries, setEntries] = useState<Record<string, ItemEntry>>({})
-  const [selectorOpen, setSelectorOpen] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Only a definite "no cadet record" (an adult signed in) orders as an adult.
@@ -434,44 +427,37 @@ export default function UniformOrderPage() {
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Item selector */}
-        <Card>
-          <CardHeader className="cursor-pointer pb-2" onClick={() => setSelectorOpen((v) => !v)}>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">
-                Items needed
-                {selectedItems.size > 0 && (
-                  <span className="text-muted-foreground ml-2 text-sm font-normal">
-                    ({selectedItems.size} selected)
-                  </span>
-                )}
-              </CardTitle>
-              {selectorOpen ? (
-                <ChevronUp className="text-muted-foreground h-4 w-4" />
-              ) : (
-                <ChevronDown className="text-muted-foreground h-4 w-4" />
-              )}
-            </div>
-          </CardHeader>
-          {selectorOpen && (
-            <CardContent>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-                {itemTypes.map((itemType) => (
-                  <div key={itemType} className="flex items-center gap-2">
-                    <Checkbox
-                      id={`item-${itemType}`}
-                      checked={selectedItems.has(itemType)}
-                      onCheckedChange={() => toggleItem(itemType)}
-                    />
-                    <Label htmlFor={`item-${itemType}`} className="cursor-pointer text-sm leading-tight">
-                      {itemType}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          )}
-        </Card>
+        {/* Item picker. A plain list, not a card that folds away: it's the
+            only thing on the page until something is ticked. Each whole row
+            is the checkbox's label, so a thumb can hit it anywhere. */}
+        <fieldset>
+          <legend className="mb-3 text-base font-semibold">
+            Items needed
+            {selectedItems.size > 0 && (
+              <span className="text-muted-foreground ml-2 text-sm font-normal">
+                {selectedItems.size} ticked
+              </span>
+            )}
+          </legend>
+          <ul className="bg-card divide-y overflow-hidden rounded-lg border">
+            {itemTypes.map((itemType) => (
+              <li key={itemType}>
+                <Label
+                  htmlFor={`item-${itemType}`}
+                  className="hover:bg-accent/50 flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 text-base font-normal"
+                >
+                  <Checkbox
+                    id={`item-${itemType}`}
+                    checked={selectedItems.has(itemType)}
+                    onCheckedChange={() => toggleItem(itemType)}
+                    className="size-5"
+                  />
+                  {itemType}
+                </Label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
 
         {/* Per-item sizing */}
         {orderedSelected.length > 0 && (
@@ -490,9 +476,9 @@ export default function UniformOrderPage() {
         <ErrorAlert message={error} title="Could not submit order" />
 
         {orderedSelected.length > 0 && (
-          <Button type="submit" className="w-full" disabled={!isValid() || submitting}>
+          <Button type="submit" size="lg" className="w-full" disabled={!isValid() || submitting}>
             {submitting && <Spinner data-icon="inline-start" />}
-            {submitting ? "Submitting…" : "Submit order"}
+            {submitting ? "Sending…" : "Send order to stores"}
           </Button>
         )}
       </form>
