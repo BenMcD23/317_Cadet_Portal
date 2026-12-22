@@ -328,18 +328,18 @@ export default function BadgeOrderPage() {
         body: JSON.stringify({ items: badges }),
       })
       if (res.status === 404) {
-        setError("You are not registered in the system. Please speak to a member of staff.")
+        setError("We can't find you on the squadron roster. Speak to a member of staff.")
         return
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setError(data.detail ?? "Something went wrong. Please try again.")
+        setError(data.detail ?? "Something went wrong. Try again.")
         return
       }
       // My orders says it went, and what happens next.
       router.push("/my-orders?sent=badge")
     } catch {
-      setError("Network error. Please check your connection and try again.")
+      setError("Couldn't connect. Check your signal and try again.")
     } finally {
       setSubmitting(false)
     }
@@ -374,7 +374,7 @@ export default function BadgeOrderPage() {
                       {badge.badgeName}
                       {badge.replacement && (
                         <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
-                          Replacement — £2 fee
+                          Replacement (£2 fee)
                         </Badge>
                       )}
                     </span>
@@ -456,11 +456,11 @@ export default function BadgeOrderPage() {
           </div>
         </fieldset>
 
-        <ErrorAlert message={error} title="Could not submit order" />
+        <ErrorAlert message={error} title="Your order wasn't sent" />
 
         {replacementCount > 0 && (
           <p className="border-warning/40 bg-warning/10 rounded-md border px-3 py-2 text-sm">
-            Replacement badges cost £2 each — please bring £{replacementCount * 2} to stores when collecting.
+            Replacement badges cost £2 each. Bring £{replacementCount * 2} to stores when you collect.
           </p>
         )}
 

@@ -41,7 +41,7 @@ export default function MyDetailsPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.detail ?? "Could not save your number.")
+        setError(data.detail ?? "Couldn't save your number.")
         return
       }
       // Into the shared record, so Home stops asking for a number straight away.
@@ -57,7 +57,7 @@ export default function MyDetailsPage() {
       setTyped(null)
       setSaved(true)
     } catch {
-      setError("Could not reach the server.")
+      setError("Couldn't reach the server.")
     } finally {
       setSaving(false)
     }
@@ -89,7 +89,8 @@ export default function MyDetailsPage() {
               Parade night texts
             </CardTitle>
             <CardDescription>
-              This is for the weekly texts. Change it whenever your number changes - no need to tell staff.
+              This is where the weekly texts go. If your number changes, update it here. You don&apos;t need
+              to tell staff.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -117,7 +118,7 @@ export default function MyDetailsPage() {
               {saved && (
                 <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
                   <CheckCircle2 className="size-3.5" />
-                  {stored ? "Saved — you're on the list." : "Saved — you'll no longer get the texts."}
+                  {stored ? "Saved. You'll get the texts." : "Saved. You won't get the texts any more."}
                 </p>
               )}
             </div>
@@ -139,7 +140,7 @@ export default function MyDetailsPage() {
               </dl>
             )}
             <p className="text-muted-foreground text-xs">
-              Name, CIN and email come from the squadron records — speak to staff if any of them are wrong.
+              Your name, CIN and email come from the squadron&apos;s records. Tell staff if any are wrong.
             </p>
           </CardContent>
         </Card>

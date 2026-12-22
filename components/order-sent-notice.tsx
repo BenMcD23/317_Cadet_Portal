@@ -23,8 +23,7 @@ export function OrderSentNotice() {
       <CheckCircle2 className="text-success" />
       <AlertTitle>{sent}</AlertTitle>
       <AlertDescription>
-        It&apos;s under Active below, and its status changes here as stores get it ready. You can change or
-        cancel it there until it&apos;s handed out.
+        You can see it under Active below, and change or cancel it until it&apos;s handed out.
       </AlertDescription>
     </Alert>
   )

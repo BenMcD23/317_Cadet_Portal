@@ -80,8 +80,8 @@ function Login() {
             Cadet Portal
           </p>
           <p className="text-sidebar-foreground/70 text-sm leading-relaxed">
-            Order uniform and badges, keep your details current, and find the documents you need for
-            classification exams.
+            Order uniform and badges, update your details and find what you need for your classification
+            exams.
           </p>
         </div>
         <p className="text-sidebar-foreground/50 relative text-xs">For 317 Squadron cadets and staff.</p>
@@ -117,7 +117,7 @@ function Login() {
           </Button>
 
           <p className="text-muted-foreground text-center text-xs lg:text-left">
-            Access is restricted to 317 Failsworth cadets.
+            Only 317 Squadron cadets and staff can sign in.
           </p>
 
           {/* Dev sign-in: the buttons only appear in a build that allows it

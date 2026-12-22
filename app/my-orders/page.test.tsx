@@ -97,7 +97,7 @@ describe("My Orders", () => {
     }
     renderPage()
     // The record lookup tries a 5xx once more (about a second) before giving up.
-    expect(await screen.findByText("Failed to load your orders", {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load your orders", {}, { timeout: 3000 })).toBeInTheDocument()
     expect(requested).not.toContain("/api/user/orders")
   })
 

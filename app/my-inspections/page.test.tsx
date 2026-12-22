@@ -54,7 +54,7 @@ describe("My Inspections", () => {
     answer(404, { detail: "Not registered" })
     renderWithQuery(<MyInspectionsPage />)
     expect(await screen.findByText("No inspection record")).toBeInTheDocument()
-    expect(screen.queryByText("Could not load your inspections")).toBeNull()
+    expect(screen.queryByText("Couldn't load your inspections")).toBeNull()
   })
 
   it("shows the API's reason when the history can't be loaded", async () => {
@@ -70,7 +70,7 @@ describe("My Inspections", () => {
       vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")))
     )
     renderWithQuery(<MyInspectionsPage />)
-    expect(await screen.findByText("Could not reach the server.")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't reach the server.")).toBeInTheDocument()
   })
 
   it("shows the history straight away on a return visit, without asking again", async () => {

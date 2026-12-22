@@ -172,11 +172,11 @@ async function fetchInspections(): Promise<History | null> {
   try {
     res = await fetch("/api/cadet/inspections")
   } catch {
-    throw new Error("Could not reach the server.")
+    throw new Error("Couldn't reach the server.")
   }
   if (res.status === 404) return null
   const data = await res.json().catch(() => null)
-  if (!res.ok || !data) throw new Error(data?.detail ?? "Could not load your inspections.")
+  if (!res.ok || !data) throw new Error(data?.detail ?? "Something went wrong. Try again in a minute.")
   return data
 }
 
@@ -200,10 +200,10 @@ export default function MyInspectionsPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 pb-16">
       <PageHeader
         title="My Inspections"
-        description="Your own uniform inspection scores and everything the inspecting staff wrote"
+        description="Your uniform inspection scores and what the inspector wrote"
       />
 
-      <ErrorAlert message={error} title="Could not load your inspections" />
+      <ErrorAlert message={error} title="Couldn't load your inspections" />
 
       {loading && (
         <div className="flex flex-col gap-4">
@@ -216,7 +216,7 @@ export default function MyInspectionsPage() {
         <EmptyState
           icon={ClipboardCheck}
           title="No inspection record"
-          description="Inspections are recorded against cadets, so there's nothing here for a staff account."
+          description="Only cadets get inspected, so there's nothing here for staff."
         />
       )}
 
@@ -224,7 +224,7 @@ export default function MyInspectionsPage() {
         <EmptyState
           icon={ClipboardCheck}
           title="No inspections yet"
-          description="Once you've been inspected on a parade night, your score and the notes will show up here."
+          description="After an inspection, your score and notes show up here."
         />
       )}
 
@@ -290,7 +290,7 @@ export default function MyInspectionsPage() {
                       <p className="text-muted-foreground text-sm">
                         {entry.awol
                           ? "Marked absent with no absence logged on SMS."
-                          : "Marked absent — an absence was logged for this date."}
+                          : "Marked absent. An absence was logged for this date."}
                       </p>
                     ) : (
                       <div className="flex gap-4">

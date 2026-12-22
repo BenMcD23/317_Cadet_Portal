@@ -89,7 +89,7 @@ export default function MyOrdersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       })
-      if (!res.ok) throw new Error("Failed to update order")
+      if (!res.ok) throw new Error("Couldn't update order")
       const updated: Order = await res.json()
       setUniformOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
     } catch (e) {
@@ -105,7 +105,7 @@ export default function MyOrdersPage() {
       const res = await fetch(orderEndpoint(orderId), { method: "DELETE" })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.detail ?? "Failed to cancel order")
+        throw new Error(data.detail ?? "Couldn't cancel order")
       }
       setUniformOrders((prev) => prev.filter((o) => o.id !== orderId))
     } catch (e) {
@@ -183,7 +183,7 @@ export default function MyOrdersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       })
-      if (!res.ok) throw new Error("Failed to update badge order")
+      if (!res.ok) throw new Error("Couldn't update badge order")
       const updated: BadgeOrder = await res.json()
       setBadgeOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
     } catch (e) {
@@ -199,7 +199,7 @@ export default function MyOrdersPage() {
       const res = await fetch(`/api/cadet/badge-orders/${orderId}`, { method: "DELETE" })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.detail ?? "Failed to cancel badge order")
+        throw new Error(data.detail ?? "Couldn't cancel badge order")
       }
       setBadgeOrders((prev) => prev.filter((o) => o.id !== orderId))
     } catch (e) {
@@ -287,7 +287,7 @@ export default function MyOrdersPage() {
 
       <OrderSentNotice />
 
-      <ErrorAlert message={error} title="Could not load your orders" />
+      <ErrorAlert message={error} title="Couldn't load your orders" />
 
       {loading && (
         <div className="flex flex-col gap-2">
@@ -449,7 +449,7 @@ export default function MyOrdersPage() {
                       <div className="border-destructive/30 bg-destructive/10 space-y-2 rounded-md border p-3">
                         <p className="text-destructive text-sm font-medium">Cancel this order?</p>
                         <p className="text-muted-foreground text-xs">
-                          This cannot be undone. Any items not yet issued will be removed.
+                          This cannot be undone. Items you haven&apos;t been given yet will be removed.
                         </p>
                         <div className="flex gap-2">
                           <Button
@@ -514,7 +514,7 @@ export default function MyOrdersPage() {
                               {item.badgeName}
                               {item.replacement && (
                                 <span className="border-warning/40 bg-warning/10 text-warning ml-2 rounded-md border px-1.5 py-0.5 text-xs font-normal">
-                                  Replacement — £2 fee
+                                  Replacement (£2 fee)
                                 </span>
                               )}
                             </p>
@@ -692,7 +692,7 @@ export default function MyOrdersPage() {
                           {item.badgeName}
                           {item.replacement && (
                             <span className="border-warning/40 bg-warning/10 text-warning ml-2 rounded-md border px-1.5 py-0.5 text-xs font-normal">
-                              Replacement — £2 fee
+                              Replacement (£2 fee)
                             </span>
                           )}
                         </p>

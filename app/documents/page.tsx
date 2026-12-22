@@ -6,7 +6,7 @@ import { Card } from "@317/ui-common/components/ui/card"
 import { Download } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Documents — 317 Cadet Portal",
+  title: "Documents | 317 Cadet Portal",
   description: "Forms, publications and exam resources for cadets and parents.",
 }
 
@@ -112,16 +112,13 @@ export default function DocumentsPage() {
       <section className="flex flex-col gap-3">
         <SectionHeading
           title="Publications"
-          description="The Air Cadet Publications that set the standards."
+          description="Air Cadet Publications (ACPs) on uniform, drill, being an NCO and more."
         />
         <DocList items={publications} />
       </section>
 
       <div className="flex flex-col gap-6">
-        <SectionHeading
-          title="Exam resources"
-          description="Reading for each classification, grouped by the badge it leads to."
-        />
+        <SectionHeading title="Exam resources" description="What to read for each classification." />
         {examResources.map((group) => (
           <section key={group.title} className="flex flex-col gap-3">
             <div className="flex items-center gap-3">

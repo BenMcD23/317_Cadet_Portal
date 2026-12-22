@@ -74,7 +74,7 @@ export function ReferenceProvider({ children }: { children: React.ReactNode }) {
     queryKey: ["reference"],
     queryFn: async () => {
       const res = await fetch("/api/reference")
-      if (!res.ok) throw new Error("Could not load reference data")
+      if (!res.ok) throw new Error("Couldn't load reference data")
       return res.json()
     },
     staleTime: Infinity,
