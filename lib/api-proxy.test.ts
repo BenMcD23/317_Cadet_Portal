@@ -29,6 +29,15 @@ describe("proxyToApi", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("tells a dead session from a renewal that failed, and sends neither to the API", async () => {
+    const fetchMock = backend(new Response("{}"))
+    auth.mockResolvedValueOnce({ id_token: "old", error: "RefreshTokenMissing" })
+    expect((await proxyToApi("/cadets/me")).status).toBe(401)
+    auth.mockResolvedValueOnce({ id_token: "old", error: "RefreshAccessTokenError" })
+    expect((await proxyToApi("/cadets/me")).status).toBe(503)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("forwards method, token and JSON body", async () => {
     const fetchMock = backend(new Response(JSON.stringify({ id: 4 }), { status: 201 }))
     const res = await proxyToApi("/cadets/me/orders", { method: "POST", body: { items: [] } })

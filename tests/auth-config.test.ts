@@ -39,10 +39,20 @@ describe("middleware authorized()", () => {
     expect(visit("/", cadet("Cadet@317ATC.CO.UK"))).toBe(true)
   })
 
-  it("a dead session is signed out to the login page", () => {
-    expect(visit("/my-orders", cadet("cadet@317atc.co.uk", "RefreshAccessTokenError"))).toBe(
-      "redirect:/api/auth/signout?callbackUrl=%2Flogin"
-    )
+  it("a dead session goes to the login page, which says why and comes back", () => {
+    const dead = cadet("cadet@317atc.co.uk", "RefreshTokenMissing")
+    expect(visit("/my-orders", dead)).toBe("redirect:/login?callbackUrl=%2Fmy-orders&error=SessionExpired")
+    // It must be let in there, or the two pages would redirect to each other.
+    expect(visit("/login?error=SessionExpired", dead)).toBe(true)
+  })
+
+  it("a blip renewing the session leaves the cadet where they are", () => {
+    expect(visit("/my-orders", cadet("cadet@317atc.co.uk", "RefreshAccessTokenError"))).toBe(true)
+  })
+
+  it("middleware can't renew tokens, and failed sign-ins come to our own page", () => {
+    expect(authConfig.callbacks).not.toHaveProperty("jwt")
+    expect(authConfig.pages?.error).toBe("/login")
   })
 
   it("asks Google for a refresh token on every sign-in", () => {

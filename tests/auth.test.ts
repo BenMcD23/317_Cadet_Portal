@@ -109,6 +109,55 @@ describe("jwt", () => {
   })
 })
 
+describe("renewing with Google", () => {
+  const near = (refresh_token: string, extra = {}) => ({
+    expires_at: now() + 100,
+    refresh_token,
+    id_token: "old",
+    ...extra,
+  })
+  const renewed = () => new Response(JSON.stringify({ id_token: idToken(now() + 3600) }), { status: 200 })
+  const revoked = () => new Response('{"error":"invalid_grant"}', { status: 400 })
+
+  it("the requests one page makes at once share one renewal", async () => {
+    const cb = await load()
+    googleAnswers(renewed)
+    const tokens = await Promise.all([1, 2, 3].map(() => cb.jwt({ token: near("shared") })))
+    expect(google).toHaveBeenCalledOnce()
+    expect(tokens.every((t) => t.id_token !== "old")).toBe(true)
+  })
+
+  it("never gives one cadet's renewed token to another", async () => {
+    const cb = await load()
+    google = vi.fn(async (_url: string, init: RequestInit) => {
+      const who = (init.body as URLSearchParams).get("refresh_token") === "a" ? 3000 : 3500
+      return new Response(JSON.stringify({ id_token: idToken(now() + who) }))
+    })
+    vi.stubGlobal("fetch", google)
+    const [a, b] = await Promise.all([cb.jwt({ token: near("a") }), cb.jwt({ token: near("b") })])
+    expect(google).toHaveBeenCalledTimes(2)
+    expect(a.id_token).not.toBe(b.id_token)
+  })
+
+  it("backs off after a failure instead of asking on every request", async () => {
+    const cb = await load()
+    googleAnswers(() => new Response("err", { status: 500 }))
+    await cb.jwt({ token: near("down") })
+    await cb.jwt({ token: near("down") })
+    expect(google).toHaveBeenCalledOnce()
+  })
+
+  it("a revoked grant is dropped, and only signs the cadet out once the id_token has run out", async () => {
+    const cb = await load()
+    googleAnswers(revoked)
+    const usable = await cb.jwt({ token: near("dead") })
+    expect(usable.refresh_token).toBeUndefined()
+    expect(usable.error).toBeUndefined()
+    const spent = await cb.jwt({ token: near("dead2", { expires_at: now() - 5 }) })
+    expect(spent.error).toBe("RefreshTokenMissing")
+  })
+})
+
 describe("session", () => {
   it("exposes the id_token and only a real error", async () => {
     const cb = await load()

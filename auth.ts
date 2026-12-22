@@ -1,21 +1,6 @@
 import NextAuth from "next-auth"
 import { authConfig, DEV_USERS, type DevRole } from "./auth.config"
-import { ALLOWED_DOMAIN } from "@/lib/config"
-
-async function refreshGoogleToken(refreshToken: string) {
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: process.env.GOOGLE_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-    }),
-  })
-  if (!res.ok) throw new Error("Token refresh failed")
-  return res.json()
-}
+import { ALLOWED_DOMAIN, SESSION_DEAD } from "@/lib/config"
 
 /** The `exp` claim of a Google id_token, or 0 if it can't be read. The id_token
  *  is the credential the API checks, so its expiry — not the access token's
@@ -33,67 +18,69 @@ function idTokenExp(idToken: string | undefined): number {
 // this close to its own expiry.
 const ID_TOKEN_GRACE_S = 60
 
+// Renew with this much life left.
+const REFRESH_MARGIN_S = 300
+
+// How long one renewal, finished or failed, answers for everyone holding the
+// same refresh token before Google is asked again.
+const REUSE_S = 30
+
+type FreshTokens = { id_token: string; expires_at: number; refresh_token: string }
+
+/** The refresh token itself is no good any more: only signing in again helps. */
+class RefreshGrantDeadError extends Error {}
+
+async function requestTokens(refreshToken: string, currentIdToken?: string): Promise<FreshTokens> {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "")
+    const message = `Token refresh failed: ${res.status} ${detail}`
+    throw detail.includes("invalid_grant") ? new RefreshGrantDeadError(message) : new Error(message)
+  }
+  const refreshed = await res.json()
+  const idToken: string | undefined = refreshed.id_token ?? currentIdToken
+  const expiresAt = idTokenExp(idToken)
+  if (!idToken || expiresAt < Date.now() / 1000 + ID_TOKEN_GRACE_S) {
+    throw new Error("Token refresh produced a stale id_token")
+  }
+  return { id_token: idToken, expires_at: expiresAt, refresh_token: refreshed.refresh_token ?? refreshToken }
+}
+
+/**
+ * Renewals already asked for, keyed by the refresh token that started them. A
+ * route handler can't save the renewed cookie, so every API call a page makes
+ * runs the jwt callback again; without this each one asked Google separately.
+ */
+const renewals = new Map<string, { promise: Promise<FreshTokens>; reuseUntil: number }>()
+
+function renewTokens(refreshToken: string, currentIdToken?: string): Promise<FreshTokens> {
+  const now = Math.floor(Date.now() / 1000)
+  for (const [key, value] of renewals) if (now >= value.reuseUntil) renewals.delete(key)
+  const existing = renewals.get(refreshToken)
+  if (existing) return existing.promise
+
+  const entry = { promise: requestTokens(refreshToken, currentIdToken), reuseUntil: now + REUSE_S }
+  renewals.set(refreshToken, entry)
+  entry.promise.then(
+    // Good until it's the one going stale.
+    (fresh) => (entry.reuseUntil = Math.max(entry.reuseUntil, fresh.expires_at - REFRESH_MARGIN_S)),
+    () => {}
+  )
+  return entry.promise
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
-  cookies: {
-    sessionToken: {
-      name: "cadet.session-token",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    callbackUrl: {
-      name: "cadet.callback-url",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    csrfToken: {
-      name: "cadet.csrf-token",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    pkceCodeVerifier: {
-      name: "cadet.pkce.code_verifier",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    state: {
-      name: "cadet.state",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    nonce: {
-      name: "cadet.nonce",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-  },
-  session: {
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-  },
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, account, user }) {
@@ -123,38 +110,31 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       // Token still valid — return as-is
       const now = Math.floor(Date.now() / 1000)
-      if (((token.expires_at as number) ?? 0) > now + 300) return token
+      if (((token.expires_at as number) ?? 0) > now + REFRESH_MARGIN_S) return token
 
       // Still inside the id_token's real life: a failed renewal costs nothing
-      // yet. `error` makes middleware sign the cadet out, so it's only raised
-      // once the session genuinely can't be used any more.
+      // yet, so `error` is only raised once the session can't be used any more.
+      // SESSION_DEAD sends the cadet to sign in again; the other is a blip at
+      // Google that the next request may clear, so it leaves them where they are.
       const stillUsable = ((token.expires_at as number) ?? 0) > now + ID_TOKEN_GRACE_S
 
       // No refresh token — cannot renew
-      if (!token.refresh_token) return stillUsable ? token : { ...token, error: "RefreshTokenMissing" }
+      if (!token.refresh_token) return stillUsable ? token : { ...token, error: SESSION_DEAD }
 
       // Attempt refresh
       try {
-        const refreshed = await refreshGoogleToken(token.refresh_token as string)
-        const idToken = refreshed.id_token ?? (token.id_token as string)
-        const expiresAt = idTokenExp(idToken)
-        if (expiresAt < now + ID_TOKEN_GRACE_S) throw new Error("Token refresh produced a stale id_token")
-        return {
-          ...token,
-          id_token: idToken,
-          expires_at: expiresAt,
-          refresh_token: refreshed.refresh_token ?? token.refresh_token,
-          error: undefined,
-        }
+        const fresh = await renewTokens(token.refresh_token as string, token.id_token as string)
+        return { ...token, ...fresh, error: undefined }
       } catch (e) {
         console.error("[jwt] Token refresh failed:", e)
+        // Google has revoked it, so stop asking; what's left of the id_token
+        // still works until it runs out.
+        if (e instanceof RefreshGrantDeadError) {
+          const spent = { ...token, refresh_token: undefined }
+          return stillUsable ? spent : { ...spent, error: SESSION_DEAD }
+        }
         return stillUsable ? token : { ...token, error: "RefreshAccessTokenError" }
       }
-    },
-    async session({ session, token }) {
-      session.id_token = token.id_token as string
-      if (token.error) session.error = token.error as string
-      return session
     },
     async signIn({ user, account }) {
       if (account?.provider === "credentials") return true // dev sign-in only

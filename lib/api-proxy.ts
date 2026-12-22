@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { auth } from "@/auth"
-import { API_BASE } from "@/lib/config"
+import { API_BASE, SESSION_DEAD } from "@/lib/config"
 
 /**
  * Server-side proxy to the backend API, authenticated with the current
@@ -19,7 +19,12 @@ export async function proxyToApi(
 ): Promise<NextResponse> {
   const session = await auth()
   const token = session?.id_token
-  if (!token) return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+  if (!token || session.error === SESSION_DEAD) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+  }
+  // The token has run out and Google couldn't renew it just now. The API would
+  // answer 401, which reads as "signed out"; it's an outage, so say that.
+  if (session.error) return NextResponse.json({ error: "Couldn't renew your sign-in" }, { status: 503 })
 
   let res: Response
   try {
