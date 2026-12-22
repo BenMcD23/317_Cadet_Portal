@@ -78,8 +78,10 @@ describe("lesson check-in page", () => {
   })
 
   it("a signed-in adult with no cadet record is told so", async () => {
-    scan(() => json({ detail: "We can't find you on the squadron roster. Speak to a member of staff." }, 404))
-    expect(await screen.findByText(/can't find you on the squadron roster/)).toBeVisible()
+    scan(() =>
+      json({ detail: "You are not registered in the system. Please speak to a member of staff." }, 404)
+    )
+    expect(await screen.findByText(/not registered in the system/)).toBeVisible()
   })
 
   it("an API outage can be retried, and the retry checks them in", async () => {

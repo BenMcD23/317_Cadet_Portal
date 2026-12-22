@@ -328,7 +328,7 @@ export default function BadgeOrderPage() {
         body: JSON.stringify({ items: badges }),
       })
       if (res.status === 404) {
-        setError("We can't find you on the squadron roster. Speak to a member of staff.")
+        setError("You are not registered in the system. Please speak to a member of staff.")
         return
       }
       if (!res.ok) {

@@ -45,7 +45,7 @@ describe("Activity Log hub", () => {
   })
 
   it("tells a signed-in adult it's for cadets, not that something broke", async () => {
-    renderWith(() => json({ detail: "We can't find you on the squadron roster." }, 404))
+    renderWith(() => json({ detail: "You are not registered in the system." }, 404))
     expect(await screen.findByText("DofE activity logs are for cadets")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).toBeNull()
   })
