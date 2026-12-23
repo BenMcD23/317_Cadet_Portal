@@ -67,7 +67,7 @@ requests and weekly. It doesn't block merging, but a red audit should be fixed.
 
 ## Deployment
 
-Vercel, from `main` (production) and `development` (preview).
+Vercel, from `main` (production). Pull requests get previews.
 
 ## Contributing
 
