@@ -2,7 +2,7 @@ import type { NextAuthConfig } from "next-auth"
 import Google from "next-auth/providers/google"
 import Credentials from "next-auth/providers/credentials"
 
-import { ALLOWED_DOMAIN, devSignInBuild } from "@/lib/config"
+import { ALLOWED_DOMAIN, devSignInBuild, SESSION_DEAD, SESSION_EXPIRED } from "@/lib/config"
 
 /** Accounts the dev sign-in can use. Must match the API's `_dev_fake_email`
  *  so the fake token resolves to the same account there: the cadet, SNCO and
@@ -21,7 +21,71 @@ export type DevRole = keyof typeof DEV_USERS
  *  preview image), so a stray env var on a deployed build can't switch it on. */
 export const devBypassEnabled = () => process.env.AUTH_DEV_BYPASS === "1" && devSignInBuild()
 
+/** Named here so auth.ts and the middleware can't disagree on it. */
+export const SESSION_COOKIE = "cadet.session-token"
+
 export const authConfig: NextAuthConfig = {
+  // Here rather than in auth.ts so middleware reads sessions on the same terms
+  // the Node routes write them.
+  cookies: {
+    sessionToken: {
+      name: SESSION_COOKIE,
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    callbackUrl: {
+      name: "cadet.callback-url",
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    csrfToken: {
+      name: "cadet.csrf-token",
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    pkceCodeVerifier: {
+      name: "cadet.pkce.code_verifier",
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    state: {
+      name: "cadet.state",
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+    nonce: {
+      name: "cadet.nonce",
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+  },
+  session: {
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
@@ -50,10 +114,22 @@ export const authConfig: NextAuthConfig = {
   ],
   pages: {
     signIn: "/login",
+    // Otherwise a refused or failed sign-in lands on Auth.js's own bare page.
+    error: "/login",
   },
   callbacks: {
+    // No `jwt` callback here on purpose: this is what middleware runs, and
+    // middleware must not renew tokens. See proxy.ts.
+    session({ session, token }) {
+      session.id_token = token.id_token as string
+      if (token.error) session.error = token.error as string
+      return session
+    },
     authorized({ auth, request: { nextUrl } }) {
-      const isLoggedIn = !!auth?.user
+      // A session Google won't renew any more counts as signed out: the login
+      // page is where it gets fixed, so it must not bounce them away either.
+      const expired = auth?.error === SESSION_DEAD
+      const isLoggedIn = !!auth?.user && !expired
       const isLoginPage = nextUrl.pathname === "/login"
       const isUnauthorizedPage = nextUrl.pathname === "/unauthorized"
 
@@ -69,16 +145,10 @@ export const authConfig: NextAuthConfig = {
         const login = new URL("/login", nextUrl)
         const target = nextUrl.pathname + nextUrl.search
         if (target !== "/") login.searchParams.set("callbackUrl", target)
+        if (expired) login.searchParams.set("error", SESSION_EXPIRED)
         return Response.redirect(login)
       }
       if (isUnauthorizedPage) return true
-
-      // Token has expired and could not be refreshed — force re-login
-      if (auth.error) {
-        const signOutUrl = new URL("/api/auth/signout", nextUrl)
-        signOutUrl.searchParams.set("callbackUrl", "/login")
-        return Response.redirect(signOutUrl)
-      }
 
       const email = (auth.user?.email ?? "").toLowerCase()
       if (!email.endsWith(`@${ALLOWED_DOMAIN.toLowerCase()}`)) {

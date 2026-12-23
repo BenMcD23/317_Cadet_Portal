@@ -405,13 +405,13 @@ export default function UniformOrderPage() {
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setError(data.detail ?? "Something went wrong. Please try again.")
+        setError(data.detail ?? "Something went wrong. Try again.")
         return
       }
       // My orders says it went, and what happens next.
       router.push("/my-orders?sent=uniform")
     } catch {
-      setError("Network error. Please check your connection and try again.")
+      setError("Couldn't connect. Check your signal and try again.")
     } finally {
       setSubmitting(false)
     }
@@ -473,7 +473,7 @@ export default function UniformOrderPage() {
           </div>
         )}
 
-        <ErrorAlert message={error} title="Could not submit order" />
+        <ErrorAlert message={error} title="Your order wasn't sent" />
 
         {orderedSelected.length > 0 && (
           <Button type="submit" size="lg" className="w-full" disabled={!isValid() || submitting}>

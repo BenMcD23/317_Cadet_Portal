@@ -43,7 +43,7 @@ describe("My Details", () => {
     const { client } = renderWithQuery(<MyDetailsPage />)
     fireEvent.change(await screen.findByLabelText("Mobile number"), { target: { value: "07700900111" } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
-    expect(await screen.findByText("Saved — you're on the list.")).toBeInTheDocument()
+    expect(await screen.findByText("Saved. You'll get the texts.")).toBeInTheDocument()
     expect(client.getQueryData<typeof ME>(["cadet", "me"])?.phone_number).toBe("07700900111")
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
   })
@@ -56,7 +56,7 @@ describe("My Details", () => {
     renderWithQuery(<MyDetailsPage />)
     fireEvent.change(await screen.findByLabelText("Mobile number"), { target: { value: "" } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
-    expect(await screen.findByText("Saved — you'll no longer get the texts.")).toBeInTheDocument()
+    expect(await screen.findByText("Saved. You won't get the texts any more.")).toBeInTheDocument()
   })
 
   it("shows the API's reason when a number is refused, and keeps what was typed", async () => {
@@ -95,7 +95,7 @@ describe("My Details", () => {
       },
     })
     renderWithQuery(<MyDetailsPage />)
-    expect(await screen.findByText("Could not reach the server.", {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't reach the server.", {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it("offers the WhatsApp invite only once a number is saved", async () => {

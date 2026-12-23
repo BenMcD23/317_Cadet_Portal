@@ -76,7 +76,7 @@ function Done({ result }: { result: CheckIn }) {
       {result.complete ? (
         <p className="bg-success/10 text-success flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium">
           <GraduationCap className="size-4 shrink-0" />
-          {single ? "Theory done." : `That's every ${result.name} lesson — you're ready for the exam.`}
+          {single ? "Theory done." : `That's every ${result.name} lesson, so you're ready for the exam.`}
         </p>
       ) : (
         <p className="text-muted-foreground text-sm">

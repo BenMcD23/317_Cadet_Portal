@@ -8,6 +8,7 @@ import { MotionConfig } from "motion/react"
 import { Toaster } from "sonner"
 
 import { ApiStatusOverlay } from "@/components/api-status-overlay"
+import { SessionGuard } from "@/components/session-guard"
 import { ReferenceProvider } from "@/lib/reference"
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <SessionProvider>
+      <SessionGuard />
       <QueryClientProvider client={queryClient}>
         <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange>
           {/* Animations honour the OS "reduce motion" setting everywhere. */}

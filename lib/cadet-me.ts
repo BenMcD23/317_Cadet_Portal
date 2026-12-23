@@ -36,12 +36,12 @@ async function fetchCadetMe(): Promise<CadetMe | null> {
   try {
     res = await fetch("/api/cadet/me")
   } catch {
-    throw new CadetMeError("Could not reach the server.", 0)
+    throw new CadetMeError("Couldn't reach the server.", 0)
   }
   if (res.status === 404) return null
   const data = await res.json().catch(() => null)
   if (!res.ok || !data || typeof data !== "object") {
-    throw new CadetMeError(data?.detail ?? "Could not load your details.", res.status)
+    throw new CadetMeError(data?.detail ?? "Couldn't load your details.", res.status)
   }
   return data as CadetMe
 }

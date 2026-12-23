@@ -36,4 +36,20 @@ describe("login page", () => {
       { redirectTo: "/" },
     ])
   })
+
+  it.each([
+    ["SessionExpired", "You've been signed out"],
+    ["AccessDenied", "Wrong Google account"],
+    ["Configuration", "Sign-in didn't finish"],
+  ])("explains a sign-in that ended in %s", (code, title) => {
+    search.value = `?error=${code}`
+    render(<LoginPage />)
+    expect(screen.getByRole("alert")).toHaveTextContent(title)
+  })
+
+  it("says nothing when nothing has gone wrong", () => {
+    search.value = ""
+    render(<LoginPage />)
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
 })

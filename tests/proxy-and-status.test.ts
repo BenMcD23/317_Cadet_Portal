@@ -1,6 +1,24 @@
+import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/auth", () => ({ auth: vi.fn() }))
+let middlewareResponse: Response
+vi.mock("next-auth", () => ({ default: () => ({ auth: async () => middlewareResponse }) }))
+
+describe("middleware", () => {
+  it("never writes the session cookie, but keeps the redirect and other cookies", async () => {
+    // Written from the token this request started with, it could undo a renewal
+    // saved in the meantime and sign the cadet out.
+    const headers = new Headers({ location: "/login" })
+    headers.append("set-cookie", "cadet.session-token=OLD; Path=/; HttpOnly")
+    headers.append("set-cookie", "cadet.callback-url=%2F; Path=/")
+    middlewareResponse = new Response(null, { status: 307, headers })
+    const { default: proxy } = await import("@/proxy")
+    const res = await proxy(new NextRequest("https://cadets.test/my-orders"), {} as never)
+    expect(res.status).toBe(307)
+    expect(res.headers.get("location")).toBe("/login")
+    expect(res.headers.getSetCookie()).toEqual(["cadet.callback-url=%2F; Path=/"])
+  })
+})
 
 describe("middleware matcher", () => {
   it("runs on pages but not on API routes, Next internals or images", async () => {

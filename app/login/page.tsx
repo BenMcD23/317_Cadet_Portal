@@ -5,7 +5,8 @@ import Image from "next/image"
 import { useSearchParams } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { Button } from "@317/ui-common/components/ui/button"
-import { devSignInBuild } from "@/lib/config"
+import { ErrorAlert } from "@317/ui-common/components/error-alert"
+import { ALLOWED_DOMAIN, devSignInBuild, SESSION_EXPIRED } from "@/lib/config"
 import { safeCallback } from "@/lib/redirect"
 
 function GoogleIcon() {
@@ -31,6 +32,24 @@ function GoogleIcon() {
   )
 }
 
+/** What Auth.js (or the middleware) puts in `?error=`, in words. */
+function signInError(code: string | null): { title: string; message: string } | null {
+  if (!code) return null
+  if (code === SESSION_EXPIRED) {
+    return { title: "You've been signed out", message: "Sign in again to carry on where you were." }
+  }
+  if (code === "AccessDenied") {
+    return {
+      title: "Wrong Google account",
+      message: `Use your squadron account, the one ending @${ALLOWED_DOMAIN}. If you don't have one, ask a member of staff.`,
+    }
+  }
+  return {
+    title: "Sign-in didn't finish",
+    message: "Try again. If it keeps happening, tell a member of staff.",
+  }
+}
+
 /** useSearchParams needs a Suspense boundary or the page fails to prerender. */
 export default function LoginPage() {
   return (
@@ -41,7 +60,9 @@ export default function LoginPage() {
 }
 
 function Login() {
-  const callback = safeCallback(useSearchParams().get("callbackUrl"))
+  const params = useSearchParams()
+  const callback = safeCallback(params.get("callbackUrl"))
+  const error = signInError(params.get("error"))
   return (
     <div className="grid min-h-screen lg:grid-cols-[5fr_4fr]">
       {/* Brand panel: a wash of the sidebar accent, nothing busier. */}
@@ -59,8 +80,8 @@ function Login() {
             Cadet Portal
           </p>
           <p className="text-sidebar-foreground/70 text-sm leading-relaxed">
-            Order uniform and badges, keep your details current, and find the documents you need for
-            classification exams.
+            Order uniform and badges, update your details and find what you need for your classification
+            exams.
           </p>
         </div>
         <p className="text-sidebar-foreground/50 relative text-xs">For 317 Squadron cadets and staff.</p>
@@ -83,6 +104,8 @@ function Login() {
             </div>
           </div>
 
+          {error && <ErrorAlert {...error} />}
+
           <Button
             variant="outline"
             size="lg"
@@ -94,7 +117,7 @@ function Login() {
           </Button>
 
           <p className="text-muted-foreground text-center text-xs lg:text-left">
-            Access is restricted to 317 Failsworth cadets.
+            Only 317 Squadron cadets and staff can sign in.
           </p>
 
           {/* Dev sign-in: the buttons only appear in a build that allows it

@@ -21,7 +21,7 @@ async function fetchMyOrders(isCadet: boolean): Promise<MyOrders> {
     fetch(isCadet ? "/api/cadet/orders" : "/api/user/orders"),
     isCadet ? fetch("/api/cadet/badge-orders") : Promise.resolve(new Response("[]")),
   ])
-  if (!uRes.ok) throw new Error("Failed to load uniform orders")
+  if (!uRes.ok) throw new Error("Couldn't load uniform orders")
   const uniform = await uRes.json()
   const badge = bRes.ok ? await bRes.json() : []
   return { uniform: Array.isArray(uniform) ? uniform : [], badge: Array.isArray(badge) ? badge : [] }
@@ -42,7 +42,7 @@ export function useMyOrders() {
     uniform,
     badge,
     loading: !me.error && (me.isPending || orders.isPending),
-    error: me.error ? "Failed to load your orders" : (orders.error?.message ?? null),
+    error: me.error ? "Check your signal and try again." : (orders.error?.message ?? null),
     /** Saves answer with the updated order, which goes straight into the cache. */
     setUniform: (update: (prev: Order[]) => Order[]) =>
       client.setQueryData<MyOrders>(key, (prev) => prev && { ...prev, uniform: update(prev.uniform) }),

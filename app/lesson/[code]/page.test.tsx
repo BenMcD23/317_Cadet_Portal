@@ -42,7 +42,9 @@ describe("lesson check-in page", () => {
 
   it("the last lesson says they're ready for the exam", async () => {
     scan(() => json({ ...NAV, part: 3, already: false, lessons: [1, 2, 3], complete: true }))
-    expect(await screen.findByText(/every Basic Navigation lesson — you're ready for the exam/)).toBeVisible()
+    expect(
+      await screen.findByText(/every Basic Navigation lesson, so you're ready for the exam/)
+    ).toBeVisible()
   })
 
   it("scanning again says they were already checked in", async () => {

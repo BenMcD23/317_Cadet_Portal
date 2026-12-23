@@ -20,10 +20,9 @@ export default function UnauthorizedPage() {
           <EmptyMedia variant="icon">
             <ShieldX />
           </EmptyMedia>
-          <EmptyTitle>Access denied</EmptyTitle>
+          <EmptyTitle>You can&apos;t use this account</EmptyTitle>
           <EmptyDescription>
-            Your account does not have access to the 317 Cadet Portal. You must sign in with a @317atc.co.uk
-            account.
+            The cadet portal only works with a squadron account, one ending @317atc.co.uk.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
