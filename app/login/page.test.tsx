@@ -1,19 +1,23 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import LoginPage from "@/app/login/page"
+import { renderWithQuery } from "@/tests/render-with-query"
 
 const auth = vi.hoisted(() => ({ signIn: vi.fn() }))
 vi.mock("next-auth/react", () => auth)
 const search = vi.hoisted(() => ({ value: "" }))
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search.value) }))
 
+// Not the demo, which has its own sign-in (components/demo/demo.test.tsx).
+beforeEach(() => vi.stubGlobal("fetch", async () => Response.json({ demo: false })))
+
 async function signInFrom(query: string) {
   search.value = query
   const user = userEvent.setup()
-  render(<LoginPage />)
+  renderWithQuery(<LoginPage />)
   await user.click(await screen.findByRole("button", { name: "Continue with Google" }))
   return auth.signIn.mock.calls.at(-1)
 }
@@ -43,13 +47,13 @@ describe("login page", () => {
     ["Configuration", "Sign-in didn't finish"],
   ])("explains a sign-in that ended in %s", (code, title) => {
     search.value = `?error=${code}`
-    render(<LoginPage />)
+    renderWithQuery(<LoginPage />)
     expect(screen.getByRole("alert")).toHaveTextContent(title)
   })
 
   it("says nothing when nothing has gone wrong", () => {
     search.value = ""
-    render(<LoginPage />)
+    renderWithQuery(<LoginPage />)
     expect(screen.queryByRole("alert")).toBeNull()
   })
 })

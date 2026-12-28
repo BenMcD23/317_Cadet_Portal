@@ -12,7 +12,9 @@ vi.mock("@/lib/api-proxy", () => ({
   },
 }))
 
-const NOT_PROXIES = new Set(["auth/[...nextauth]", "status"])
+// NextAuth, the status probe, and the demo sign-in, which runs before there is
+// a session (tests/demo-api.test.ts).
+const NOT_PROXIES = new Set(["auth/[...nextauth]", "status", "demo"])
 type RouteModule = Record<
   string,
   (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>

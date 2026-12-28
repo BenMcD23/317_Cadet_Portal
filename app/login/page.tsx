@@ -8,6 +8,9 @@ import { Button } from "@317/ui-common/components/ui/button"
 import { ErrorAlert } from "@317/ui-common/components/error-alert"
 import { ALLOWED_DOMAIN, devSignInBuild, SESSION_EXPIRED } from "@/lib/config"
 import { safeCallback } from "@/lib/redirect"
+import { DemoSignIn } from "@/components/demo/demo-sign-in"
+import { useDemo } from "@/components/demo/use-demo"
+import { Skeleton } from "@317/ui-common/components/ui/skeleton"
 
 function GoogleIcon() {
   return (
@@ -63,6 +66,7 @@ function Login() {
   const params = useSearchParams()
   const callback = safeCallback(params.get("callbackUrl"))
   const error = signInError(params.get("error"))
+  const { demo, checking } = useDemo()
   return (
     <div className="grid min-h-screen lg:grid-cols-[5fr_4fr]">
       {/* Brand panel: a wash of the sidebar accent, nothing busier. */}
@@ -100,46 +104,56 @@ function Login() {
             />
             <div className="flex flex-col gap-1.5">
               <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-              <p className="text-muted-foreground text-sm">Use your Google account to continue.</p>
+              <p className="text-muted-foreground text-sm">
+                {demo ? "This is the demo. The records are made up." : "Use your Google account to continue."}
+              </p>
             </div>
           </div>
 
           {error && <ErrorAlert {...error} />}
 
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            onClick={() => signIn("google", { redirectTo: callback })}
-          >
-            <GoogleIcon />
-            Continue with Google
-          </Button>
+          {checking ? (
+            <Skeleton className="h-10 w-full" />
+          ) : demo ? (
+            <DemoSignIn callback={callback} />
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                onClick={() => signIn("google", { redirectTo: callback })}
+              >
+                <GoogleIcon />
+                Continue with Google
+              </Button>
 
-          <p className="text-muted-foreground text-center text-xs lg:text-left">
-            Only 317 Squadron cadets and staff can sign in.
-          </p>
+              <p className="text-muted-foreground text-center text-xs lg:text-left">
+                Only 317 Squadron cadets and staff can sign in.
+              </p>
 
-          {/* Dev sign-in: the buttons only appear in a build that allows it
+              {/* Dev sign-in: the buttons only appear in a build that allows it
               (devSignInBuild), and the provider behind them only exists when
               AUTH_DEV_BYPASS=1. */}
-          {devSignInBuild() && (
-            <div className="flex flex-col gap-2 border-t pt-6">
-              <p className="text-muted-foreground text-xs">Dev sign-in</p>
-              <div className="flex gap-2">
-                {(["cadet", "snco", "nco", "staff"] as const).map((role) => (
-                  <Button
-                    key={role}
-                    variant="secondary"
-                    size="sm"
-                    className="flex-1 uppercase"
-                    onClick={() => signIn("credentials", { role, redirectTo: callback })}
-                  >
-                    {role}
-                  </Button>
-                ))}
-              </div>
-            </div>
+              {devSignInBuild() && (
+                <div className="flex flex-col gap-2 border-t pt-6">
+                  <p className="text-muted-foreground text-xs">Dev sign-in</p>
+                  <div className="flex gap-2">
+                    {(["cadet", "snco", "nco", "staff"] as const).map((role) => (
+                      <Button
+                        key={role}
+                        variant="secondary"
+                        size="sm"
+                        className="flex-1 uppercase"
+                        onClick={() => signIn("credentials", { role, redirectTo: callback })}
+                      >
+                        {role}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

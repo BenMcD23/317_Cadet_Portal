@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google"
 import Credentials from "next-auth/providers/credentials"
 
 import { ALLOWED_DOMAIN, devSignInBuild, SESSION_DEAD, SESSION_EXPIRED } from "@/lib/config"
+import { demoSignIn } from "@/lib/demo-api"
 
 /** Accounts the dev sign-in can use. Must match the API's `_dev_fake_email`
  *  so the fake token resolves to the same account there: the cadet, SNCO and
@@ -103,8 +104,10 @@ export const authConfig: NextAuthConfig = {
     ...(devBypassEnabled()
       ? [
           Credentials({
-            credentials: { role: {} },
-            authorize: (c) => {
+            credentials: { role: {}, person: {}, passcode: {} },
+            authorize: async (c) => {
+              // The demo: a clicked name, checked by the API (lib/demo-api.ts).
+              if (c?.person) return demoSignIn(String(c.person), String(c.passcode ?? ""))
               const role = String(c?.role ?? "snco")
               return { id: role, ...(DEV_USERS[role as DevRole] ?? DEV_USERS.snco) }
             },

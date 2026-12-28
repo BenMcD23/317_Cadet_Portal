@@ -90,7 +90,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           (Object.keys(DEV_USERS) as DevRole[]).find((r) => DEV_USERS[r].email === user?.email) ?? "snco"
         return {
           ...token,
-          id_token: `dev-fake-token:${role}`,
+          // The demo's named sign-in (lib/demo-api.ts) brings its own token.
+          id_token: user?.demo_token ?? `dev-fake-token:${role}`,
           expires_at: Math.floor(Date.now() / 1000) + 366 * 24 * 60 * 60,
           error: undefined,
         }
