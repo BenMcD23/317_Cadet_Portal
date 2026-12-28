@@ -25,6 +25,7 @@ import {
   useSidebar,
 } from "@317/ui-common/components/ui/sidebar"
 import { Separator } from "@317/ui-common/components/ui/separator"
+import { DemoBanner } from "@/components/demo/demo-banner"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { UserMenu } from "@/components/layout/user-menu"
 
@@ -125,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="min-w-0">
+        <DemoBanner />
         <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b px-4 backdrop-blur">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />

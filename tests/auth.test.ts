@@ -180,3 +180,16 @@ describe("session", () => {
     expect(config.session.maxAge).toBe(30 * 24 * 60 * 60)
   })
 })
+
+describe("the demo", () => {
+  it("a clicked name keeps the token the API gave it", async () => {
+    const cb = await load()
+    const token = await cb.jwt({
+      token: {},
+      account: { provider: "credentials" },
+      user: { email: "demo.nina-dummy@317atc.co.uk", demo_token: "demo-token:nina-dummy:x" },
+    })
+    expect(token.id_token).toBe("demo-token:nina-dummy:x")
+    expect(token.expires_at as number).toBeGreaterThan(now() + 365 * 24 * 3600)
+  })
+})
